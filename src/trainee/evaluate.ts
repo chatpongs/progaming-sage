@@ -88,20 +88,30 @@ export async function runTraineeEvaluation(
   rawDescriptionHtml: string,
   log: Logger,
 ): Promise<EvaluationResult> {
-  const client = new CopilotClient({ logLevel: "warning" });
+  // BYOK: when a custom provider (e.g. the LiteLLM proxy) is configured, the
+  // session talks to it directly and no GitHub/Copilot API auth is needed.
+  // The model must be passed as `provider.modelId` (not top-level `model`) so
+  // the runtime resolves agent config + wire model from the provider, not the
+  // Copilot API. `wireApi: "completions"` selects the OpenAI Chat Completions
+  // format spoken by the LiteLLM proxy. Do NOT append /v1 — the runtime builds
+  // the API path internally from wireApi.
+  let provider: ProviderConfig | undefined;
+  if (config.copilot.providerBaseUrl) {
+    provider = {
+      type: "openai",
+      baseUrl: config.copilot.providerBaseUrl,
+      wireApi: "completions",
+      apiKey: config.copilot.providerApiKey,
+      modelId: config.copilot.model,
+    };
+  }
+  const client = new CopilotClient({ logLevel: "debug" });
   await client.start();
   try {
-    // BYOK: when a custom provider (e.g. the LiteLLM proxy) is configured, the
-    // session talks to it directly and no GitHub/Copilot API auth is needed.
-    const provider: ProviderConfig | undefined = config.copilot.providerBaseUrl
-      ? {
-          type: "openai",
-          baseUrl: config.copilot.providerBaseUrl,
-          apiKey: config.copilot.providerApiKey,
-        }
-      : undefined;
     const session = await client.createSession({
-      model: config.copilot.model,
+      // Top-level model is only meaningful for the Copilot API (non-BYOK).
+      // In BYOK mode the model is carried by provider.modelId.
+      ...(!provider && { model: config.copilot.model }),
       provider,
       skillDirectories: [config.copilot.skillsDir],
       onPermissionRequest: approveAll,

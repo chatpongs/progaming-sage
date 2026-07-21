@@ -14,7 +14,8 @@
     "dev": "tsx watch src/index.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "evaluate:sample": "tsx --env-file=.env scripts/evaluate-sample.ts"
   },
   "dependencies": {
     "@github/copilot-sdk": "^1.0.7",
