@@ -54,7 +54,7 @@ function makeConfig(): AppConfig {
       baseUrl: "https://plan.example",
       workspaceSlug: "progaming",
       webhookSecret: SECRET,
-      webhookSecretSha256: createHash("sha256").update(SECRET, "utf8").digest(),
+      webhookSecretSha256: createHash("sha256").update(SECRET, "utf8").digest("hex"),
       apiKey: "plane-api-key",
       candidatesProjectId: PROJECT_ID,
       candidatesProjectIdentifier: "CANDI",
