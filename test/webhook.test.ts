@@ -64,6 +64,8 @@ function makeConfig(): AppConfig {
       skillsDir: path.join(process.cwd(), "skills"),
       sessionTimeoutMs: 1000,
       allowCliAuth: true,
+      providerBaseUrl: "",
+      providerApiKey: "",
     },
     queue: { concurrency: 1, maxAttempts: 1, backoffBaseMs: 10, backoffMaxMs: 50 },
     stateFile: path.join(dir, "state.json"),
