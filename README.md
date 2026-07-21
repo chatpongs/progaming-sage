@@ -39,15 +39,17 @@ Copy `.env.example` to `.env` (locally) or set these in CapRover (production):
 | `PLANE_API_KEY` | ✅ | Plane API key for write-back (`X-API-Key` header) |
 | `PLANE_CANDIDATES_PROJECT_ID` | ✅ | UUID of the Candidates project — the payload carries `project` as a UUID |
 | `PLANE_CANDIDATES_PROJECT_IDENTIFIER` | | Project identifier, default `CANDI` (used when the payload includes `project_detail`) |
-| `GITHUB_TOKEN` | ✅* | Token for the Copilot SDK runtime (or `COPILOT_GITHUB_TOKEN`). *Unless `ALLOW_CLI_AUTH=true` |
+| `COPILOT_PROVIDER_BASE_URL` | ✅* | OpenAI-compatible endpoint of your LiteLLM proxy, e.g. `https://pilot.progaming.cloud`. When set, sessions run BYOK against it and no GitHub token is needed |
+| `COPILOT_PROVIDER_API_KEY` | ✅* | Virtual key for the proxy (required when `COPILOT_PROVIDER_BASE_URL` is set; also `..._FILE`) |
+| `COPILOT_MODEL` | ✅* | Model alias on the proxy (e.g. `auto`). Required when a provider is set; defaults to `auto` |
+| `GITHUB_TOKEN` | ✅* | Token for the Copilot SDK runtime (or `COPILOT_GITHUB_TOKEN`). *Only when `COPILOT_PROVIDER_BASE_URL` is unset and `ALLOW_CLI_AUTH` is not `true` |
 | `PORT` | | Default `3000` |
-| `COPILOT_MODEL` | | Default `gpt-5` |
 | `COPILOT_SESSION_TIMEOUT_MS` | | Default `300000` (5 min per evaluation) |
 | `QUEUE_CONCURRENCY` / `QUEUE_MAX_ATTEMPTS` | | Defaults `1` / `3` |
 | `ALERT_WEBHOOK_URL` | | Chat webhook that receives permanent-failure alerts (`POST {"text": ...}`) |
 | `SAGE_STATE_FILE` | | Default `./data/state.json` — persisted idempotency state. Mount a volume for it |
 
-Secrets may also be supplied as files via `PLANE_WEBHOOK_SECRET_FILE` / `PLANE_API_KEY_FILE`.
+Secrets may also be supplied as files via `PLANE_WEBHOOK_SECRET_FILE` / `PLANE_API_KEY_FILE` / `COPILOT_PROVIDER_API_KEY_FILE`.
 
 ## Plan write-back contract
 

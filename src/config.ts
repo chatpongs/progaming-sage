@@ -22,6 +22,13 @@ export interface AppConfig {
     sessionTimeoutMs: number;
     /** Set when GITHUB_TOKEN is empty and the runtime may rely on baked-in CLI auth (container image). */
     allowCliAuth: boolean;
+    /**
+     * Custom OpenAI-compatible provider (BYOK) — e.g. the LiteLLM proxy at
+     * pilot.progaming.cloud. When baseUrl is set, sessions are created with a
+     * `provider` block and no GitHub/Copilot API auth is required.
+     */
+    providerBaseUrl: string;
+    providerApiKey: string;
   };
   queue: {
     concurrency: number;
@@ -45,14 +52,20 @@ function readSecret(envName: string, fileEnvName: string): string {
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const webhookSecret = readSecret("PLANE_WEBHOOK_SECRET", "PLANE_WEBHOOK_SECRET_FILE");
   const apiKey = readSecret("PLANE_API_KEY", "PLANE_API_KEY_FILE");
+  const providerBaseUrl = (env.COPILOT_PROVIDER_BASE_URL ?? "").trim().replace(/\/+$/, "");
+  const providerApiKey = readSecret("COPILOT_PROVIDER_API_KEY", "COPILOT_PROVIDER_API_KEY_FILE");
   const gitHubToken = (env.GITHUB_TOKEN ?? env.COPILOT_GITHUB_TOKEN ?? "").trim();
   const nodeEnv = env.NODE_ENV ?? "development";
 
   const missing: string[] = [];
   if (!webhookSecret) missing.push("PLANE_WEBHOOK_SECRET");
   if (!apiKey) missing.push("PLANE_API_KEY");
-  if (!gitHubToken && nodeEnv === "production" && env.ALLOW_CLI_AUTH !== "true") {
-    missing.push("GITHUB_TOKEN (or set ALLOW_CLI_AUTH=true if CLI auth is baked into the image)");
+  if (providerBaseUrl) {
+    // BYOK provider configured (e.g. LiteLLM proxy) — the proxy requires a key;
+    // no GitHub token is needed in this mode.
+    if (!providerApiKey) missing.push("COPILOT_PROVIDER_API_KEY (required when COPILOT_PROVIDER_BASE_URL is set)");
+  } else if (!gitHubToken && nodeEnv === "production" && env.ALLOW_CLI_AUTH !== "true") {
+    missing.push("GITHUB_TOKEN (or set COPILOT_PROVIDER_BASE_URL/API_KEY, or ALLOW_CLI_AUTH=true)");
   }
   if (missing.length > 0) {
     throw new Error(`Missing required configuration: ${missing.join(", ")}`);
@@ -71,10 +84,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       candidatesProjectIdentifier: (env.PLANE_CANDIDATES_PROJECT_IDENTIFIER ?? "CANDI").trim(),
     },
     copilot: {
-      model: env.COPILOT_MODEL ?? "gpt-5",
+      model: env.COPILOT_MODEL ?? "auto",
       skillsDir: env.SKILLS_DIR ?? path.join(process.cwd(), "skills"),
       sessionTimeoutMs: Number.parseInt(env.COPILOT_SESSION_TIMEOUT_MS ?? "300000", 10),
       allowCliAuth: env.ALLOW_CLI_AUTH === "true",
+      providerBaseUrl,
+      providerApiKey,
     },
     queue: {
       concurrency: Number.parseInt(env.QUEUE_CONCURRENCY ?? "1", 10),

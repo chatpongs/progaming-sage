@@ -1,4 +1,5 @@
 import { approveAll, CopilotClient } from "@github/copilot-sdk";
+import type { ProviderConfig } from "@github/copilot-sdk";
 import type { AppConfig } from "../config";
 import type { Logger } from "../logger";
 import type { CandidateFields } from "./parse";
@@ -90,8 +91,18 @@ export async function runTraineeEvaluation(
   const client = new CopilotClient({ logLevel: "warning" });
   await client.start();
   try {
+    // BYOK: when a custom provider (e.g. the LiteLLM proxy) is configured, the
+    // session talks to it directly and no GitHub/Copilot API auth is needed.
+    const provider: ProviderConfig | undefined = config.copilot.providerBaseUrl
+      ? {
+          type: "openai",
+          baseUrl: config.copilot.providerBaseUrl,
+          apiKey: config.copilot.providerApiKey,
+        }
+      : undefined;
     const session = await client.createSession({
       model: config.copilot.model,
+      provider,
       skillDirectories: [config.copilot.skillsDir],
       onPermissionRequest: approveAll,
       streaming: false,
